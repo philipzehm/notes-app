@@ -1,8 +1,10 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import sqlite3
 from contextlib import asynccontextmanager, contextmanager
-from fastapi.middleware.cors import CORSMiddleware
 
 # 1. The helper function that manages the conection
 @contextmanager
@@ -34,13 +36,18 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
-# 4. Routes: Each one handles its own conection safely
+# 4. Serve Frontend
+@app.get("/")
+def serve_frontend():
+    return FileResponse("index.html")
+
+# 5. Routes: Each one handles its own conection safely
 @app.post("/notes")
 def add_note(note: Note):
     with get_db_cursor() as cur:
         cur.execute("INSERT INTO notes (title, content) VALUES (?, ?)", (note.title, note.content))
         
-    return {"id": cur.lastrowid}
+        return {"id": cur.lastrowid}
 
 
 @app.get("/notes")
